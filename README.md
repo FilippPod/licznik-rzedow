@@ -1,56 +1,48 @@
-# Welcome to your Expo app 👋
+# Licznik rzędów
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Apka na iPhone'a (Expo / React Native) do liczenia rzędów przy dzierganiu. Ma projekty, powtórzenia, cel, wzór na pełnym ekranie z pływającym licznikiem i linijką, notatki, sesje i statystyki tygodnia. Plan jest w `../Plan aplikacji licznik rzedow.md`.
 
-## Get started
+## Uruchomienie na telefonie
 
-1. Install dependencies
+1. Zainstaluj **Expo Go** z App Store.
+2. Telefon i komputer muszą być w tej samej sieci Wi-Fi.
+3. W tym folderze uruchom:
 
-   ```bash
-   npm install
    ```
-
-2. Start the app
-
-   ```bash
+   npm install
    npx expo start
    ```
 
-In the output, you'll find options to open the app in a
+4. Zeskanuj kod QR aparatem iPhone'a.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+Jeśli sieć blokuje połączenie, użyj `npx expo start --tunnel`.
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Komendy
 
-## Get a fresh project
+| Komenda | Co robi |
+|---|---|
+| `npm test` | testy jednostkowe logiki (powtórzenia, statystyki, sesje) |
+| `npm run typecheck` | sprawdzenie typów TypeScript |
+| `npx expo lint` | lint |
 
-When you're ready, run:
+## Struktura
 
-```bash
-npm run reset-project
+```
+src/
+├── app/                 # ekrany (Expo Router)
+│   ├── (tabs)/          # Home, Projekty, Ustawienia
+│   └── project/         # nowy, licznik [id], wzór [id]/pattern, edycja [id]/edit
+├── components/          # BigCounter, FloatingCounter, Ruler, ZoomableImage, ProjectForm…
+├── db/                  # SQLite: migracje, repozytoria, backup
+├── domain/              # czysta logika + testy (repeats, stats, session)
+├── hooks/  lib/  store/ # akcje licznika, pliki, wibracje, ustawienia
+└── theme/               # kolory (terakota / róż), tryb ciemny
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Ważne decyzje
 
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- **Baza:** w SQLite zapisywane są ścieżki **względne** do zdjęć i wzorów (`media/…`). Absolutna ścieżka kontenera apki na iOS zmienia się po aktualizacji.
+- **Sesja:** zaczyna się przy pierwszym +1. Kończy się po 10 minutach bez kliknięcia. Powrót do apki w ciągu 10 minut wznawia tę samą sesję.
+- **Linijka przy wzorze:** wzór (PDF lub obraz) wyświetla strona czytnika w WebView (`src/viewer/viewerHtml.ts`). Linijka jest częścią tej strony, więc przewija się i przybliża razem ze wzorem. Pozycja i wysokość linijki są zapisane jako ułamek wysokości dokumentu. Wysokość paska to wysokość jednego rzędu. Domyślnie linijka stoi przy +1 i przesuwa się ją palcem. Na ekranie wzoru można przełączyć, żeby przy +1 szła o rząd w dół (wzory pisane) albo w górę (wykresy). Czytnik sam wykrywa rzędy wzoru: ciągłe poziome linie kratki wykresu w równych odstępach (drobny tekst nie jest brany za kratkę) albo linijki tekstu (pasy z wieloma znakami). Pasek ma zawsze wysokość jednego rzędu, przyciąga się do niego, a +1/−1 przeskakuje dokładnie o jeden – nawet przy nierównych odstępach. Gdzie nic nie wykryto, pasek ma stałą wysokość.
+- **Wygląd:** motyw szklany w kolorze baby blue (`src/components/Glass.tsx`). Na iOS 26 to systemowe „liquid glass” (`expo-glass-effect`), na starszych systemach rozmyta półprzezroczysta warstwa (`expo-blur`). Pod ekranami leży wspólne tło z miękkimi plamami (`Backdrop`), a dolny pasek zakładek to pływająca szklana kapsuła.
+- **PDF:** renderuje go pdf.js 3.11, pobierany raz z jsDelivr do katalogu apki (ok. 1,4 MB), potem działa offline. Bez internetu przy pierwszym otwarciu apka pokazuje zwykły podgląd bez linijki.
